@@ -500,15 +500,22 @@ function saveMonth(y, m, data) {
   try { localStorage.setItem(storageKey(y, m), JSON.stringify(data)); } catch(e) {}
 }
 
+function findLastSaved(y, m) {
+  let py = y, pm = m;
+  for (let i = 0; i < 24; i++) {
+    pm--; if (pm < 0) { pm = 11; py--; }
+    const prev = loadMonth(py, pm);
+    if (prev) return prev;
+  }
+  return null;
+}
+
 function getMonthData(y, m) {
   let d = loadMonth(y, m);
   if (!d) {
-    // Carry over fixed expenses from previous month
-    let pm = m - 1, py = y;
-    if (pm < 0) { pm = 11; py--; }
-    const prev = loadMonth(py, pm);
-    const fixedExpenses = prev ? prev.expenses.filter(e => e.fixed).map(e => ({...e})) : [];
-    const fixedIncome = prev ? prev.income.filter(e => e.fixed).map(e => ({...e, id: Date.now() + Math.random()})) : [];
+    const prev = findLastSaved(y, m);
+    const fixedExpenses = prev ? prev.expenses.filter(e => e.fixed).map(e => ({...e, id: Date.now() + Math.random()})) : [];
+    const fixedIncome = prev ? prev.income.filter(e => e.fixed).map(e => ({...e, id: Date.now() + Math.random() + 1})) : [];
     d = { income: fixedIncome, expenses: fixedExpenses };
     saveMonth(y, m, d);
   }
