@@ -444,6 +444,9 @@
           <label>Amount (£)</label>
           <input type="number" id="incAmt" placeholder="0.00" min="0" step="0.01" />
         </div>
+        <label class="checkbox-field">
+          <input type="checkbox" id="incFixed"> Recurring monthly
+        </label>
         <button class="submit-btn" onclick="addEntry('income')">Add</button>
       </div>
     </div>
@@ -505,7 +508,8 @@ function getMonthData(y, m) {
     if (pm < 0) { pm = 11; py--; }
     const prev = loadMonth(py, pm);
     const fixedExpenses = prev ? prev.expenses.filter(e => e.fixed).map(e => ({...e})) : [];
-    d = { income: [], expenses: fixedExpenses };
+    const fixedIncome = prev ? prev.income.filter(e => e.fixed).map(e => ({...e, id: Date.now() + Math.random()})) : [];
+    d = { income: fixedIncome, expenses: fixedExpenses };
     saveMonth(y, m, d);
   }
   return d;
@@ -535,10 +539,12 @@ function addEntry(type) {
   if (type === 'income') {
     const desc = document.getElementById('incDesc').value.trim();
     const amt = parseFloat(document.getElementById('incAmt').value);
+    const fixed = document.getElementById('incFixed').checked;
     if (!desc || isNaN(amt) || amt <= 0) { document.getElementById('incDesc').focus(); return; }
-    d.income.push({ desc, amt, id: Date.now() });
+    d.income.push({ desc, amt, fixed, id: Date.now() });
     document.getElementById('incDesc').value = '';
     document.getElementById('incAmt').value = '';
+    document.getElementById('incFixed').checked = false;
     document.getElementById('incomeForm').style.display = 'none';
   } else {
     const desc = document.getElementById('expDesc').value.trim();
@@ -598,7 +604,7 @@ function render() {
   } else {
     il.innerHTML = d.income.map(e =>
       `<div class="entry-row">
-        <span class="entry-name">${escHtml(e.desc)}</span>
+        <span class="entry-name">${escHtml(e.desc)}${e.fixed ? ' <span class="badge">Monthly</span>' : ''}</span>
         <span class="entry-amt green">${fmt(e.amt)}</span>
         <button class="del-btn" onclick="deleteEntry('income',${e.id})" aria-label="Remove">&#215;</button>
       </div>`
